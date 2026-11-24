@@ -12,6 +12,8 @@ Guia de React y Vite de la Semana 9: [docs/SEMANA_9.md](docs/SEMANA_9.md). El fr
 
 Guia de Ajax con Axios de la Semana 12 (Parte 1): [docs/SEMANA_12_PARTE_1.md](docs/SEMANA_12_PARTE_1.md). La práctica consume la API de platos con GET, POST, PATCH y DELETE, búsqueda y estados de carga/error.
 
+Diseño y estructura de la Semana 13: [docs/SEMANA_13.md](docs/SEMANA_13.md). Incluye análisis B2C/B2B/C2C, módulos, roles, requisitos, reglas de negocio, arquitectura, flujo de compra y mapas de rutas.
+
 Guia ORM avanzado de la Semana 7: [docs/SEMANA_7.md](docs/SEMANA_7.md). Incluye una operacion transaccional de reservas que descuenta `Plato.existencias`, reportes con `aggregate()`/`annotate()`, un `ReservaQuerySet` reutilizable y medicion de consultas para las relaciones del listado de platos. La migracion `0004` agrega existencias; no se incorporan dependencias nuevas. Los datos de evidencia se pueden generar con `manage.py cargar_demo_semana7`.
 
 Repositorio: https://github.com/fabian-raam/apps-empresariales
@@ -149,6 +151,73 @@ Desde `restaurante-project/frontend`, instalar dependencias con `npm.cmd install
 ### Práctica Ajax (Semana 12, Parte 1)
 
 Ejecutar Django desde la raíz con `.\.venv\Scripts\python.exe manage.py runserver 8010` y React desde `frontend` con `npm.cmd run dev`. Abrir `http://localhost:5173/` y pulsar “Abrir práctica Semana 12 (API)”. CORS permite el origen local de Vite. La instancia Axios usa `http://127.0.0.1:8010/api/` por defecto; se puede cambiar con `VITE_API_URL`. La práctica usa `/api/platos/` y `/api/categorias/`. Ver [docs/SEMANA_12_PARTE_1.md](docs/SEMANA_12_PARTE_1.md).
+
+## Diseño de comercio electrónico (Semana 13)
+
+El proyecto se prepara como una solución B2C de restaurante: el negocio ofrece el menú y servicios a sus clientes. Esta semana define el diseño y crea estructuras base; la aplicación funcional actual continúa en `restaurante`. Los modelos completos de comercio y pagos se planifican para la Semana 14.
+
+### Módulos y roles
+
+Los módulos previstos son catálogo e inventario, clientes y roles, carrito, reservas/pedidos, pagos con pasarela, panel administrativo, seguridad y notificaciones. La planificación por etapas, las tablas de roles y los criterios de aceptación están en [docs/SEMANA_13.md](docs/SEMANA_13.md).
+
+| Rol | Acceso previsto |
+| --- | --- |
+| Visitante | Consultar el menú y preparar un carrito temporal. |
+| Cliente | Confirmar una solicitud y consultar sus reservas/pedidos. |
+| Administrador/personal | Gestionar platos, stock, mesas y estados desde el panel. |
+
+### Requisitos y reglas principales
+
+Requisitos funcionales: RF01 consultar platos por categoría y mostrar precio/disponibilidad; RF02 agregar productos/cantidades al carrito y mostrar subtotal; RF03 confirmar una reserva/pedido con al menos un detalle; RF04 procesar el pago mediante una pasarela y guardar su referencia; RF05 permitir que el personal administre menú, stock y estados. Criterios: el catálogo lista productos activos; una reserva confirmada tiene detalles persistentes; el pago guarda token/resultado; las rutas privadas devuelven 401/403 a quien no tenga permiso.
+
+Requisitos no funcionales verificables: (1) GET de catálogo con p95 ≤ 2 segundos para 50 usuarios concurrentes; (2) operaciones administrativas protegidas por permisos, verificadas con respuestas 401/403; (3) formulario utilizable a 360 px de ancho sin desplazamiento horizontal de página y con HTTPS en producción.
+
+| Regla de negocio | Aplicación |
+| --- | --- |
+| El precio final se vuelve a leer de la base de datos. | Django valida; React solo muestra una estimación. |
+| El stock se comprueba y descuenta en el servidor. | Django; nunca solo React. |
+| Los importes usan Decimal, no float. | Modelos y lógica del servidor. |
+| Los datos completos de tarjeta/CVC no se guardan. | Pasarela externa; Django conserva la referencia/token. |
+| El carrito es temporal y el pedido se persiste al confirmar. | React mantiene el carrito; Django crea el pedido. |
+
+### Arquitectura y rutas
+
+```mermaid
+flowchart LR
+  Usuario --> React[React: páginas y componentes]
+  React -->|Axios / HTTP / JSON| API[Django REST Framework]
+  API --> Serializer[Serializer y validación]
+  Serializer --> ORM[Django ORM]
+  ORM --> DB[(SQLite)]
+  API --> React
+  API -. token futuro .-> Pago[Pasarela de pago]
+```
+
+| Recurso | Ruta de API | Ruta React propuesta |
+| --- | --- | --- |
+| Platos | `/api/platos/` (actual) | `/platos` |
+| Categorías | `/api/categorias/` (actual) | `/categorias` |
+| Mesas | `/api/mesas/` (actual) | `/mesas` |
+| Reservas | `/api/reservas/` (actual, lectura) | `/reservas` |
+| Clientes | `/api/clientes/` (futura) | `/clientes` |
+| Pagos | `/api/pagos/` (futura) | `/pagos` |
+
+Las rutas React son el mapa objetivo; esta etapa no instala un router ni implementa las páginas. El endpoint actual de reservas es solo de lectura.
+
+### Estructura preparada
+
+En Django se agregaron las apps estructurales `core`, `catalogo`, `clientes` y `pedidos`; `restaurante` conserva por ahora los modelos y endpoints actuales. En React se crearon `src/components/ProductoCard.jsx`, `src/pages/ProductosPage.jsx`, `PlatosPage.jsx`, `ClientesPage.jsx` y `ReservasPage.jsx`. `src/api.js` ya existía y se reutiliza. Estas apps/páginas son esqueletos; no duplican ni reemplazan las entidades funcionales.
+
+```text
+restaurante-project/
+├── config/                 # configuración del proyecto Django
+├── core/ catalogo/ clientes/ pedidos/ restaurante/
+└── frontend/src/
+    ├── api.js
+    ├── components/ProductoCard.jsx
+    ├── pages/ProductosPage.jsx, PlatosPage.jsx, ClientesPage.jsx, ReservasPage.jsx
+    └── practica/           # ejercicios React de semanas 12–13
+```
 
 ## URLs principales
 

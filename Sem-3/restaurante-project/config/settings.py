@@ -39,6 +39,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'core.apps.CoreConfig',
+    'catalogo.apps.CatalogoConfig',
+    'clientes.apps.ClientesConfig',
+    'pedidos.apps.PedidosConfig',
     'restaurante',
 
 ]

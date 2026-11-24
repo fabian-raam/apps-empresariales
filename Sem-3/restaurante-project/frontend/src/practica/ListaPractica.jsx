@@ -41,6 +41,7 @@ function ListaPractica({ onVolver }) {
       setCargando(true)
       setErrorCarga('')
       try {
+        // GET a /api/platos/: obtiene la lista; si hay búsqueda, añade ?search=texto.
         const respuesta = await api.get('platos/', {
           params: buscar.trim() ? { search: buscar.trim() } : {},
         })
@@ -63,6 +64,7 @@ function ListaPractica({ onVolver }) {
 
     async function cargarCategorias() {
       try {
+        // GET a /api/categorias/: carga las opciones del selector del formulario.
         const respuesta = await api.get('categorias/')
         if (vigente) setCategorias(respuesta.data)
       } catch (error) {
@@ -96,6 +98,7 @@ function ListaPractica({ onVolver }) {
     }
 
     try {
+      // POST a /api/platos/: envía el nuevo plato y Django responde con el registro creado.
       const respuesta = await api.post('platos/', nuevoPlato)
       setPlatos((actuales) => [respuesta.data, ...actuales])
       setFormulario(formularioInicial)
@@ -111,6 +114,7 @@ function ListaPractica({ onVolver }) {
     setErrorAccion('')
     setMensaje('')
     try {
+      // DELETE a /api/platos/{id}/: solicita borrar el plato indicado por su ID.
       const respuesta = await api.delete(`platos/${platoId}/`)
       if (respuesta.status === 204) {
         setPlatos((actuales) => actuales.filter((plato) => plato.plato_id !== platoId))
@@ -125,6 +129,7 @@ function ListaPractica({ onVolver }) {
     setErrorAccion('')
     setMensaje('')
     try {
+      // PATCH a /api/platos/{id}/: modifica solo las existencias de ese plato.
       const respuesta = await api.patch(`platos/${plato.plato_id}/`, {
         existencias: Number(plato.existencias) + 1,
       })
