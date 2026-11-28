@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 
 from catalogo.models import Producto
 
@@ -6,6 +7,13 @@ from catalogo.models import Producto
 class Cliente(models.Model):
     nombre = models.CharField(max_length=120)
     correo = models.EmailField(unique=True)
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="cliente_cafeteria",
+    )
 
     class Meta:
         ordering = ("nombre",)

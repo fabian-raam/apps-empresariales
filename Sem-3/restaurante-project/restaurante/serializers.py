@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.utils import timezone
 
 from .models import (
     Categoria,
@@ -93,3 +94,45 @@ class ReservaReadSerializer(serializers.ModelSerializer):
             "reserva_id", "cliente", "mesa", "fecha", "hora",
             "cantidad_personas", "estado", "ficha", "solicitudes", "detalles",
         )
+        read_only_fields = ("reserva_id", "cliente", "estado", "ficha", "solicitudes", "detalles")
+
+    def to_internal_value(self, data):
+        protegidos = {"reserva_id", "cliente", "estado", "total"}
+        alterados = protegidos.intersection(data.keys()) if hasattr(data, "keys") else set()
+        if alterados:
+            raise serializers.ValidationError({
+                campo: "Este dato lo determina el servidor y no se puede enviar."
+                for campo in sorted(alterados)
+            })
+        return super().to_internal_value(data)
+
+    def validate_fecha(self, value):
+        if value < timezone.localdate():
+            raise serializers.ValidationError("La fecha no puede estar en el pasado.")
+        return value
+
+    def validate_cantidad_personas(self, value):
+        if not 1 <= value <= 20:
+            raise serializers.ValidationError("La cantidad debe estar entre 1 y 20 personas.")
+        return value
+
+    def validate(self, attrs):
+        mesa = attrs.get("mesa", getattr(self.instance, "mesa", None))
+        fecha = attrs.get("fecha", getattr(self.instance, "fecha", None))
+        hora = attrs.get("hora", getattr(self.instance, "hora", None))
+        cantidad = attrs.get(
+            "cantidad_personas", getattr(self.instance, "cantidad_personas", None)
+        )
+        if mesa and cantidad and cantidad > mesa.capacidad:
+            raise serializers.ValidationError({
+                "cantidad_personas": "La cantidad supera la capacidad de la mesa."
+            })
+        if mesa and fecha and hora:
+            existentes = Reserva.objects.filter(mesa=mesa, fecha=fecha, hora=hora)
+            if self.instance:
+                existentes = existentes.exclude(pk=self.instance.pk)
+            if existentes.exists():
+                raise serializers.ValidationError({"hora": "La mesa ya está reservada a esa hora."})
+        if self.instance is None and mesa and not mesa.disponible:
+            raise serializers.ValidationError({"mesa": "La mesa no está disponible."})
+        return attrs

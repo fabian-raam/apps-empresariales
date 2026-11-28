@@ -16,10 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from rest_framework.authtoken.views import obtain_auth_token
 from rest_framework.routers import DefaultRouter
 
 from catalogo.api_views import CategoriaCafeViewSet, ProductoViewSet
 from pedidos.api_views import PedidoViewSet, crear_pedido
+from core.api_views import usuario_actual
 from restaurante.api_views import (
     CategoriaViewSet as CategoriaRestauranteViewSet,
     MesaViewSet,
@@ -38,6 +40,8 @@ router.register("reservas", ReservaReadOnlyViewSet, basename="api-reserva")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/login/', obtain_auth_token, name='api-login'),
+    path('api/auth/me/', usuario_actual, name='api-usuario-actual'),
     path('api/pedidos/crear/', crear_pedido, name='api-pedido-crear'),
     path('api/', include(router.urls)),
     path("", include("restaurante.urls")),

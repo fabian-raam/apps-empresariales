@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
 import ListaPractica from './practica/ListaPractica.jsx'
 import ProductosPage from './pages/ProductosPage.jsx'
-import PedidosPage from './pages/PedidosPage.jsx'
+import MisPedidos from './pages/MisPedidos.jsx'
+import PanelAdmin from './pages/PanelAdmin.jsx'
+import Login from './pages/Login.jsx'
+import api, { TOKEN_KEY } from './api.js'
 
 const nombreAplicacion = 'Restaurante La Mesa'
 const impuesto = 0.18
@@ -63,20 +66,79 @@ function totalReserva(detalles) {
 function App() {
   const [mostrarVacio, setMostrarVacio] = useState(false)
   const [vista, setVista] = useState('semana9')
+  const [usuario, setUsuario] = useState(null)
+  const [sesionRevisada, setSesionRevisada] = useState(
+    () => !sessionStorage.getItem(TOKEN_KEY),
+  )
   const platosVisibles = mostrarVacio ? [] : platos
 
+  useEffect(() => {
+    let vigente = true
+    const cerrarPor401 = () => {
+      if (vigente) {
+        setUsuario(null)
+        setSesionRevisada(true)
+      }
+    }
+    window.addEventListener('auth:logout', cerrarPor401)
+    if (!sessionStorage.getItem(TOKEN_KEY)) {
+      return () => {
+        vigente = false
+        window.removeEventListener('auth:logout', cerrarPor401)
+      }
+    } else {
+      api.get('auth/me/')
+        .then((respuesta) => { if (vigente) setUsuario(respuesta.data) })
+        .catch(() => { if (vigente) sessionStorage.removeItem(TOKEN_KEY) })
+        .finally(() => { if (vigente) setSesionRevisada(true) })
+    }
+    return () => {
+      vigente = false
+      window.removeEventListener('auth:logout', cerrarPor401)
+    }
+  }, [])
+
+  function cerrarSesion() {
+    sessionStorage.removeItem(TOKEN_KEY)
+    setUsuario(null)
+    setVista('semana9')
+  }
+
+  if (!sesionRevisada) return <p role="status">Comprobando sesión…</p>
+  if (!usuario) return <Login onLogin={setUsuario} />
+
+  const barraSesion = (
+    <div className="barra-sesion">
+      <span>Sesión: {usuario.username} · {usuario.is_staff ? 'Administrador' : usuario.groups.includes('Operador') ? 'Operador' : 'Usuario'}</span>
+      <button type="button" onClick={cerrarSesion}>Cerrar sesión</button>
+    </div>
+  )
+
+  const esOperador = usuario.is_staff || usuario.groups.includes('Operador')
+
+  if (vista === 'admin' && esOperador) {
+    return <div className="app-con-sesion">{barraSesion}<PanelAdmin usuario={usuario} onVolver={() => setVista('semana9')} /></div>
+  }
+
   if (vista === 'practica') {
-    return <ListaPractica onVolver={() => setVista('semana9')} />
+    return <div className="app-con-sesion">{barraSesion}<ListaPractica onVolver={() => setVista('semana9')} /></div>
   }
   if (vista === 'productos') {
-    return <ProductosPage onVolver={() => setVista('semana9')} />
+    return <div className="app-con-sesion">{barraSesion}<ProductosPage onVolver={() => setVista('semana9')} /></div>
   }
   if (vista === 'pedidos') {
-    return <PedidosPage onVolver={() => setVista('semana9')} />
+    return <div className="app-con-sesion">{barraSesion}<MisPedidos onVolver={() => setVista('semana9')} /></div>
   }
 
   return (
-    <main className="app">
+    <div className="app-con-sesion">
+      {barraSesion}
+      <main className="app">
+      {esOperador && (
+        <button className="boton-secundario" type="button" onClick={() => setVista('admin')}>
+          Abrir panel administrativo React
+        </button>
+      )}
       <nav className="selector-vista" aria-label="Secciones de la aplicación">
         <span>Demostración:</span>
         <button className="boton-secundario" type="button" onClick={() => setVista('practica')}>
@@ -188,7 +250,8 @@ function App() {
       <footer className="pie">
         Esta vista de Semana 9 conserva datos de ejemplo; la práctica de Semana 12 consulta Django REST.
       </footer>
-    </main>
+      </main>
+    </div>
   )
 }
 

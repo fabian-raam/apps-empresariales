@@ -6,12 +6,13 @@ from django.db.models import F
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from catalogo.models import Producto
 
-from .models import DetallePedido, Pago, Pedido
+from .models import Cliente, DetallePedido, Pago, Pedido
 from .serializers import PedidoCrearSerializer, PedidoSerializer
 
 
@@ -23,23 +24,41 @@ class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
         .distinct()
     )
     serializer_class = PedidoSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAuthenticated,)
     filter_backends = (filters.SearchFilter,)
     search_fields = ("cliente__nombre", "estado", "detalles__producto__nombre")
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = self.request.user
+        if user.is_staff or user.groups.filter(name="Operador").exists():
+            return queryset
+        return queryset.filter(cliente__usuario=user)
+
 
 @api_view(("POST",))
-@permission_classes((AllowAny,))
+@permission_classes((IsAuthenticated,))
 def crear_pedido(request):
     """Crea pedido y pago simulado, descontando stock como una sola operación."""
     entrada = PedidoCrearSerializer(data=request.data)
     entrada.is_valid(raise_exception=True)
     datos = entrada.validated_data
+    es_operador = request.user.groups.filter(name="Operador").exists()
+    if request.user.is_staff or es_operador:
+        cliente = datos.get("cliente")
+        if cliente is None:
+            raise ValidationError({"cliente": "Administración debe indicar el cliente."})
+    else:
+        cliente = Cliente.objects.filter(usuario=request.user).first()
+        if cliente is None:
+            raise PermissionDenied("Tu usuario no está vinculado a un cliente de cafetería.")
+        if datos.get("cliente") and datos["cliente"].pk != cliente.pk:
+            raise PermissionDenied("Solo puedes registrar un pedido para tu propio cliente.")
 
     try:
         with transaction.atomic():
             pedido = Pedido.objects.create(
-                cliente=datos["cliente"],
+                cliente=cliente,
                 estado=Pedido.Estado.PENDIENTE,
                 total=Decimal("0.00"),
             )

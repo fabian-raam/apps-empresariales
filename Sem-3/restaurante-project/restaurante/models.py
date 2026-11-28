@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db.models import QuerySet
 from django.utils import timezone
+from django.conf import settings
 
 # Create your models here.
 class Persona(models.Model):
@@ -23,6 +24,13 @@ class Cliente(models.Model):
         Persona, #Indica el modelo con q se relacion
         on_delete=models.CASCADE,#indica q si se elimina persona tmb cliente pero no alrevez
         related_name="cliente",#el nombre para marcar la relacion
+    )
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="cliente_restaurante",
     )
 
     def __str__(self):

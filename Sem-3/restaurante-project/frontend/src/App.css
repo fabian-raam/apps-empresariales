@@ -271,3 +271,4 @@
     font-size: 0.82rem;
   }
 }
+.barra-sesion{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:10px 5vw;background:#27392f;color:#fff;font:14px system-ui,sans-serif}.barra-sesion a{color:#fff}.barra-sesion button{padding:7px 11px;border:1px solid #ffffff70;border-radius:6px;background:transparent;color:#fff;cursor:pointer}.app-con-sesion{min-height:100vh}

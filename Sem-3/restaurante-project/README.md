@@ -280,3 +280,34 @@ Las otras entidades siguen el mismo patrón con sus propias funciones. No se uti
 En Semana 6, los listados reutilizan `base.html` mediante herencia. El parcial `_acciones_crud.html` comparte los enlaces de edición y eliminación, y los filtros `date`, `upper` y `floatformat` dan formato a datos existentes. Los valores siguen protegidos por el autoescape predeterminado de Django. No se agregaron dependencias; ver [docs/SEMANA_6.md](docs/SEMANA_6.md) para respuestas y guía de capturas.
 
 La operación nueva de Semana 7 guarda una reserva, el detalle del plato y el descuento de existencias dentro de `transaction.atomic()`. Las otras vistas CRUD conservan su flujo original. Si falla el registro de la reserva, el descuento se revierte junto con los registros relacionados.
+
+## Implementación Semana 15 — seguridad
+
+La API usa `TokenAuthentication` y `IsAuthenticated` por defecto. Inicia sesión con `POST /api/login/` y consulta el perfil con `GET /api/auth/me/`. React envía `Authorization: Token ...` desde un interceptor; el token queda en `sessionStorage` y se borra ante un 401 o al cerrar sesión. El token no se guarda en el repositorio.
+
+`/api/productos/` mantiene lectura pública, pero solo staff puede crear, editar o borrar productos. Las APIs del restaurante requieren autenticación; staff y grupo `Operador` pueden gestionar platos, categorías y mesas. Los clientes solo consultan sus propias reservas y pedidos; acceder a un ID ajeno devuelve 404. El servidor vincula una reserva al usuario autenticado, calcula el total del pedido y valida cantidades, stock, fecha, capacidad y campos protegidos.
+
+| Prueba de seguridad | Solicitud | Resultado esperado | Resultado verificado |
+| --- | --- | --- | --- |
+| Sin token a API protegida | `GET /api/platos/` | 401 | 401 |
+| Lectura pública de productos | `GET /api/productos/` | 200 | 200 |
+| Operador intenta escribir producto | `POST /api/productos/` | 403 | 403 |
+| Cliente pide una reserva ajena | `GET /api/reservas/<id>/` | 404 | 404 |
+| Cliente pide un pedido ajeno | `GET /api/pedidos/<id>/` | 404 | 404 |
+| Cantidad inválida o total alterado | `POST /api/pedidos/crear/` | 400 | 400 |
+| Texto `<script>alert(1)</script>` en nombre | React muestra el texto | No ejecutar script | JSX usa interpolación de texto y no `dangerouslySetInnerHTML` |
+
+`DEBUG`, `SECRET_KEY` y `ALLOWED_HOSTS` se obtienen de `DJANGO_DEBUG`, `DJANGO_SECRET_KEY` y `DJANGO_ALLOWED_HOSTS` del entorno. El origen CORS también se configura con `DJANGO_CORS_ALLOWED_ORIGINS`. En producción se activan redirección HTTPS, cookies seguras y HSTS. Para la verificación segura en PowerShell, defina esas variables antes de ejecutar `python manage.py check --deploy`; consulte los nombres de ejemplo en `.env.example` (Django no carga automáticamente ese archivo). Las advertencias de HSTS para subdominios y preload se dejan hasta confirmar HTTPS en todos los subdominios y disponer de un dominio público estable.
+
+El panel administrativo del proyecto es `frontend/src/pages/PanelAdmin.jsx`, desarrollado en React y conectado a la API; Django Admin sigue separado. Staff y el grupo Operador pueden crear/editar platos y consultar reservas/mesas; solo staff ve y puede ejecutar la eliminación. La API impone estos mismos permisos aunque se omita o manipule la interfaz.
+
+Para desarrollo local, defina una clave temporal antes de iniciar Django (no use una clave de producción en esta terminal):
+
+```powershell
+$env:DJANGO_DEBUG = "True"
+$env:DJANGO_SECRET_KEY = (& .\.venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
+$env:DJANGO_ALLOWED_HOSTS = "localhost,127.0.0.1"
+.\.venv\Scripts\python.exe manage.py runserver 8010
+```
+
+Las credenciales locales se crean con `create_user()` y se asocian al modelo Cliente mediante `usuario`; nunca agregue claves reales, tokens ni `.env` al repositorio. `node_modules/`, `dist/` y la base SQLite local están ignorados por Git. Guía y ejercicios: [docs/SEMANA_15.md](docs/SEMANA_15.md).

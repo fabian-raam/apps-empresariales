@@ -2,6 +2,7 @@ from datetime import time
 from decimal import Decimal
 
 from django.db import connection
+from django.contrib.auth import get_user_model
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -23,6 +24,11 @@ class RestauranteApiTests(APITestCase):
             telefono="900000001", correo="ada.api@example.test",
         )
         self.cliente = Cliente.objects.create(persona=persona)
+        self.admin = get_user_model().objects.create_user(
+            username="api-admin",
+            is_staff=True, is_superuser=True,
+        )
+        self.client.force_authenticate(user=self.admin)
         self.mesa = Mesa.objects.create(numero=801, capacidad=4)
 
     def crear_reserva(self, hora, estado="pendiente", nombre_plato=None):
