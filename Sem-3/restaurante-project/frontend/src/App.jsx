@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import './App.css'
 import ListaPractica from './practica/ListaPractica.jsx'
+import ProductosPage from './pages/ProductosPage.jsx'
+import PedidosPage from './pages/PedidosPage.jsx'
 
 const nombreAplicacion = 'Restaurante La Mesa'
 const impuesto = 0.18
@@ -66,6 +68,12 @@ function App() {
   if (vista === 'practica') {
     return <ListaPractica onVolver={() => setVista('semana9')} />
   }
+  if (vista === 'productos') {
+    return <ProductosPage onVolver={() => setVista('semana9')} />
+  }
+  if (vista === 'pedidos') {
+    return <PedidosPage onVolver={() => setVista('semana9')} />
+  }
 
   return (
     <main className="app">
@@ -73,6 +81,12 @@ function App() {
         <span>Demostración:</span>
         <button className="boton-secundario" type="button" onClick={() => setVista('practica')}>
           Abrir práctica Semana 12 (API)
+        </button>
+        <button className="boton-secundario" type="button" onClick={() => setVista('productos')}>
+          Catálogo cafetería Semana 14
+        </button>
+        <button className="boton-secundario" type="button" onClick={() => setVista('pedidos')}>
+          Pedidos del proyecto
         </button>
       </nav>
       <header className="encabezado">

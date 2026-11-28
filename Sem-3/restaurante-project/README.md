@@ -154,7 +154,7 @@ Ejecutar Django desde la raíz con `.\.venv\Scripts\python.exe manage.py runserv
 
 ## Diseño de comercio electrónico (Semana 13)
 
-El proyecto se prepara como una solución B2C de restaurante: el negocio ofrece el menú y servicios a sus clientes. Esta semana define el diseño y crea estructuras base; la aplicación funcional actual continúa en `restaurante`. Los modelos completos de comercio y pagos se planifican para la Semana 14.
+El proyecto se prepara como una solución B2C de restaurante: el negocio ofrece el menú y servicios a sus clientes. La Semana 13 definió el diseño y creó estructuras base; en la Semana 14 se agregaron modelos, migraciones, API de catálogo/pedidos y páginas React para el flujo de compra de demostración. La aplicación original continúa en `restaurante`.
 
 ### Módulos y roles
 
@@ -199,14 +199,16 @@ flowchart LR
 | Categorías | `/api/categorias/` (actual) | `/categorias` |
 | Mesas | `/api/mesas/` (actual) | `/mesas` |
 | Reservas | `/api/reservas/` (actual, lectura) | `/reservas` |
+| Productos cafetería | `/api/productos/` (actual) | `/productos` |
+| Pedidos cafetería | `/api/pedidos/`, POST `/api/pedidos/crear/` (actual) | `/pedidos`, `/pedidos/:id` |
 | Clientes | `/api/clientes/` (futura) | `/clientes` |
-| Pagos | `/api/pagos/` (futura) | `/pagos` |
+| Pagos | Pago simulado dentro de POST `/api/pedidos/crear/` | Se muestra dentro del detalle de pedido |
 
-Las rutas React son el mapa objetivo; esta etapa no instala un router ni implementa las páginas. El endpoint actual de reservas es solo de lectura.
+Las rutas de React se representan mediante estado local; no se instaló React Router. El endpoint existente de reservas continúa siendo solo de lectura.
 
 ### Estructura preparada
 
-En Django se agregaron las apps estructurales `core`, `catalogo`, `clientes` y `pedidos`; `restaurante` conserva por ahora los modelos y endpoints actuales. En React se crearon `src/components/ProductoCard.jsx`, `src/pages/ProductosPage.jsx`, `PlatosPage.jsx`, `ClientesPage.jsx` y `ReservasPage.jsx`. `src/api.js` ya existía y se reutiliza. Estas apps/páginas son esqueletos; no duplican ni reemplazan las entidades funcionales.
+En Django, `catalogo` contiene Categoria y Producto; `pedidos` contiene Cliente, Pedido, DetallePedido y Pago; `restaurante` conserva sus modelos y endpoints anteriores. En React, `ProductosPage`/`ProductoDetallePage` muestran el catálogo y `PedidosPage`/`PedidoDetallePage` muestran pedidos. `src/api.js` centraliza Axios. Las apps `core` y `clientes` siguen como estructura base para futuras ampliaciones.
 
 ```text
 restaurante-project/
@@ -215,9 +217,20 @@ restaurante-project/
 └── frontend/src/
     ├── api.js
     ├── components/ProductoCard.jsx
-    ├── pages/ProductosPage.jsx, PlatosPage.jsx, ClientesPage.jsx, ReservasPage.jsx
+    ├── pages/ProductosPage.jsx, ProductoDetallePage.jsx
+    ├── pages/PedidosPage.jsx, PedidoDetallePage.jsx
     └── practica/           # ejercicios React de semanas 12–13
 ```
+
+### Implementación Semana 14
+
+Las migraciones `catalogo.0001_initial` y `pedidos.0001_initial` crean tablas sin reemplazar las de `restaurante`. Se ejecutan con `.\.venv\Scripts\python.exe manage.py migrate`. La API expone `/api/productos/` (CRUD y búsqueda), `/api/pedidos/` (lista/detalle y búsqueda) y `POST /api/pedidos/crear/` (compra transaccional con stock y pago simulado).
+
+Para iniciar Django: `.\.venv\Scripts\python.exe manage.py runserver 8010`. Para React: entrar en `frontend` y ejecutar `npm.cmd run dev`; abrir `http://localhost:5173/` y elegir “Catálogo cafetería Semana 14” o “Pedidos del proyecto”.
+
+El módulo de pago real se implementará en Semana 16. La cafetería de práctica simula un pago marcado PAGADO y conserva una referencia, monto y estado. En una pasarela real se envía el monto/identificador/token; nunca se guarda el número completo de tarjeta ni CVC. Los pedidos contemplan PENDIENTE, PAGADO, ENTREGADO y CANCELADO.
+
+Guía detallada de ejercicios, relaciones, reglas y flujo: [docs/SEMANA_14.md](docs/SEMANA_14.md).
 
 ## URLs principales
 
